@@ -103,3 +103,37 @@ LEFT JOIN customer cst
 WHERE ord.order_date >= CURRENT_DATE - INTERVAL '1 month'
 GROUP BY customer_name, ord.order_customer_id
 order by total_spent DESC;
+
+--==============================================
+-- Get all categories whose average product price is higher than all products average
+SELECT category_name
+FROM category
+where category_id in (
+    select category_id
+    from product_category pc
+    join product p
+    on p.product_id = pc.product_id
+    GROUP BY pc.category_id
+    HAVING AVG(p.product_price) > (SELECT AVG(product_price) FROM product)
+)
+
+--==============================================
+-- Get all products that are greater than the average of their category's product price
+-- Using a CTE to calculate category average prices and then selecting products that exceed their category's average price.
+-- Using EXISTS to filter products that exceed their category's average price only once per product. (avoids duplicate rows for products in multiple categories)
+WITH category_avg AS (
+    SELECT pc.category_id, AVG(p.product_price) AS avg_price
+    FROM product_category pc
+    JOIN product p
+    ON p.product_id = pc.product_id
+    GROUP BY pc.category_id
+)
+SELECT product_id, product_price
+FROM product p
+WHERE EXISTS (
+    SELECT 1 
+    FROM product_category pc
+    JOIN category_avg ca
+    USING(category_id)
+    WHERE pc.product_id = p.product_id and p.product_price > ca.avg_price
+);

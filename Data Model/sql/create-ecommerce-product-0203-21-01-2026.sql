@@ -7,10 +7,10 @@ CREATE TABLE IF NOT EXISTS product (
   product_size VARCHAR(50),
   product_color VARCHAR(50),
   product_image_url VARCHAR(255),
-  product_weight DECIMAL(10,2),
+  product_weight NUMERIC(10,2),
   product_quantity_on_hand INT Check (product_quantity_on_hand >= 0) NOT NULL,
-  product_shipping_cost DECIMAL(10,2) Check (product_shipping_cost >= 0) NOT NULL,
-  product_price DECIMAL(10,2) NOT NULL,
+  product_shipping_cost NUMERIC(10,2) Check (product_shipping_cost >= 0) NOT NULL,
+  product_price NUMERIC(10,2) NOT NULL,
   product_status VARCHAR(20) CHECK (product_status IN ('active', 'deleted')) NOT NULL
 );
 
@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS product_category (
   product_category_id BIGINT PRIMARY KEY,
   product_id BIGINT NOT NULL,
   category_id BIGINT NOT NULL,
+  product_category_default BOOLEAN DEFAULT FALSE,
   FOREIGN KEY (product_id) REFERENCES product(product_id),
   FOREIGN KEY (category_id) REFERENCES category(category_id)
 );
@@ -46,19 +47,27 @@ CREATE TABLE IF NOT EXISTS discount (
   discount_id BIGINT PRIMARY KEY,
   discount_code VARCHAR(50) NOT NULL UNIQUE,
   discount_description TEXT,
-  discount_amount DECIMAL(10,2) Check (discount_amount >= 0),
-  discount_percentage DECIMAL(5,2) Check (discount_percentage >= 0 AND discount_percentage <= 100),
+  discount_amount NUMERIC(10,2) Check (discount_amount >= 0),
+  discount_percentage NUMERIC(5,2) Check (discount_percentage >= 0 AND discount_percentage <= 100),
   discount_start_date DATE NOT NULL,
   discount_end_date DATE NOT NULL
 );
 
+-- Discount applied per product
+CREATE TABLE IF NOT EXISTS product_discount (
+  product_discount_id BIGINT PRIMARY KEY,
+  product_id BIGINT NOT NULL,
+  discount_id BIGINT NOT NULL,
+  FOREIGN KEY (product_id) REFERENCES product(product_id),
+  FOREIGN KEY (discount_id) REFERENCES discount(discount_id)
+);
 
 CREATE TABLE IF NOT EXISTS orders (
   order_id BIGINT PRIMARY KEY,
   order_customer_id BIGINT,
-  order_total_shipping_cost DECIMAL(10,2) Check (order_total_shipping_cost >= 0) NOT NULL,
-  order_taxes DECIMAL(10,2) Check (order_taxes >= 0),
-  order_total_cost DECIMAL(10,2) Check (order_total_cost >= 0) NOT NULL,
+  order_total_shipping_cost NUMERIC(10,2) Check (order_total_shipping_cost >= 0) NOT NULL,
+  order_taxes NUMERIC(10,2) Check (order_taxes >= 0),
+  order_total_cost NUMERIC(10,2) Check (order_total_cost >= 0) NOT NULL,
   order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (order_customer_id) REFERENCES customer(customer_id)
 );
@@ -67,11 +76,13 @@ CREATE TABLE IF NOT EXISTS order_item (
   order_item_id BIGINT PRIMARY KEY,
   order_id BIGINT NOT NULL,
   product_id BIGINT NOT NULL,
+  order_item_discount BIGINT, -- Denormalized approach for storing discount applied to the order item at the time of order making use of the fact that orders rarely change historical discounts.
   product_quantity INT Check (product_quantity >= 0) NOT NULL, -- Denormalized approach for storing product quantity at the time of order making use of the fact that orders rarely change historical product quantities.
-  product_price DECIMAL(10,2) Check (product_price >= 0) NOT NULL, -- Denormalized approach for storing product price at the time of order making use of the fact that orders rarely change historical product prices.
+  product_price NUMERIC(10,2) Check (product_price >= 0) NOT NULL, -- Denormalized approach for storing product price at the time of order making use of the fact that orders rarely change historical product prices.
   order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Denormalized approach for storing order date at the time of order making use of the fact that orders rarely change historical order dates.
   FOREIGN KEY (order_id) REFERENCES orders(order_id),
   FOREIGN KEY (product_id) REFERENCES product(product_id)
+  FOREIGN KEY (order_item_discount) REFERENCES discount(discount_id),
 );
 
 CREATE TABLE IF NOT EXISTS order_discount (

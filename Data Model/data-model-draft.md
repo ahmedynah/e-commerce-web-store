@@ -76,6 +76,7 @@
  - product should have a status indicator (active/deleted) to preserve historical order records.
  - product can have zero or one or multiple comment(s).
  - product can have zero or one or multiple order(s).
+ - product can have zero or one discount.
  - customer can have zero or one or multiple order(s).
  - order must have at least one product.
  - order can have zero or one or multiple discount(s).
