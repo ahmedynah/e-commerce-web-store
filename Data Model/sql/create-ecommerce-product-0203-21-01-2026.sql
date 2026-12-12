@@ -81,8 +81,8 @@ CREATE TABLE IF NOT EXISTS order_item (
   product_price NUMERIC(10,2) Check (product_price >= 0) NOT NULL, -- Denormalized approach for storing product price at the time of order making use of the fact that orders rarely change historical product prices.
   order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Denormalized approach for storing order date at the time of order making use of the fact that orders rarely change historical order dates.
   FOREIGN KEY (order_id) REFERENCES orders(order_id),
-  FOREIGN KEY (product_id) REFERENCES product(product_id)
-  FOREIGN KEY (order_item_discount) REFERENCES discount(discount_id),
+  FOREIGN KEY (product_id) REFERENCES product(product_id),
+  FOREIGN KEY (order_item_discount) REFERENCES discount(discount_id)
 );
 
 CREATE TABLE IF NOT EXISTS order_discount (
