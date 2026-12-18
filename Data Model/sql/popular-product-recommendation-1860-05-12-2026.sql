@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS vendor (
 ALTER TABLE product ADD COLUMN IF NOT EXISTS vendor_id BIGINT;
 
 -- Add vendor_id column to product table and create foreign key constraint if it doesn't exist
+-- I have added the DO block to conditionally create the foreign key constraint only if it doesn't exist.
+-- Without the DO block, attempting to add the foreign key constraint when it already exists would result in an error.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_product_vendor') THEN
@@ -17,12 +19,15 @@ END $$;
 DROP INDEX IF EXISTS idx_order_item_product_id;
 CREATE INDEX idx_order_item_product_id ON order_item(product_id) INCLUDE (product_quantity);
 
+-- Change to covering and partial indexes for better performance with recommendations
 DROP INDEX IF EXISTS idx_product_category_product_id;
 CREATE INDEX idx_product_category_product_id ON product_category(product_id) WHERE product_category_default = TRUE;
 
+-- Change to covering index for order_customer_id to improve query performance on customer-based recommendations
 DROP INDEX IF EXISTS idx_order_customer_id;
 CREATE INDEX idx_order_customer_id ON orders(order_customer_id) INCLUDE (order_id);
 
+-- Create index on product vendor_id for faster vendor-based recommendations
 CREATE INDEX IF NOT EXISTS idx_product_vendor_id ON product(vendor_id);
 
 INSERT INTO vendor (vendor_id, vendor_name)
@@ -44,6 +49,8 @@ WHERE vendor_id IS NULL AND product_price >= 30 AND product_price < 50;
 UPDATE product
 SET vendor_id = 3
 WHERE vendor_id IS NULL AND product_price >= 50;
+
+-- ============================================
 
 -- Precomputed popularity per product and category.
 -- Refresh after order imports with: REFRESH MATERIALIZED VIEW CONCURRENTLY product_popularity;
@@ -104,3 +111,13 @@ WHERE pp.category_id IN (SELECT cp.category_id FROM customer_purchases cp)
   )
 ORDER BY pp.purchase_count DESC
 LIMIT :limit;
+
+-- CRON for refreshing the materialized view
+CREATE OR REPLACE FUNCTION refresh_product_popularity() RETURNS void AS $$
+BEGIN
+    REFRESH MATERIALIZED VIEW CONCURRENTLY product_popularity;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Example CRON job to refresh the materialized view every day at midnight
+-- 0 0 * * * psql -d e-commerce -c "SELECT refresh_product_popularity();"
