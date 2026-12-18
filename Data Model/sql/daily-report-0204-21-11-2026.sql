@@ -1,11 +1,11 @@
--- An SQL query to generate a daily report of the total revenue for a specific date.
+-- Description: generate a daily report of the total revenue for a specific date.
 SELECT :start_date::date as "Day", COUNT(*) as "Order Count", SUM(ord.order_total_cost) AS "Total Revenue"
 FROM orders AS ord
 WHERE ord.order_date >= :start_date::timestamp and ord.order_date < :start_date::timestamp + INTERVAL '1 day';
 
 --==============================================
 
--- An SQL query to generate a monthly report of the top-selling products in a given month.
+-- Description: generate a monthly report of the top-selling products in a given month.
 
 SELECT DENSE_RANK() OVER (ORDER BY SUM(oi.product_quantity * oi.product_price) DESC, SUM(oi.product_quantity) DESC) as "Rank", prod.product_name, SUM(oi.product_quantity) as "Quantity Sold", SUM(oi.product_quantity * oi.product_price) as "Total Revenue"
 FROM product prod
@@ -31,7 +31,7 @@ ORDER BY "Rank";
 
 --==============================================
 
--- An SQL query to retrieve a list of customers who have placed orders totaling more than $500 in the past month, 
+-- Description: retrieve a list of customers who have placed orders totaling more than $500 in the past month, 
 -- include customer names and their total order amounts.
 SELECT cst.customer_name, ord.total_spent
 FROM (
@@ -74,7 +74,7 @@ GROUP BY sh.customer_id, sh.customer_name
 HAVING SUM(sh.product_quantity * sh.product_price) > 500;
 
 --==============================================
--- List the number of orders placed by each customer in the past month, including customer names and order counts, handle cash customers whose data may not be in the customer table.
+-- Description: List the number of orders placed by each customer in the past month, including customer names and order counts, handle cash customers whose data may not be in the customer table.
 -- Scans the orders table twice (once per UNION branch), so the LEFT JOIN version below is preferred for large datasets.
 SELECT 
     cst.customer_name,
@@ -105,7 +105,7 @@ GROUP BY cst.customer_name, ord.order_customer_id
 order by total_spent DESC;
 
 --==============================================
--- Get all categories whose average product price is higher than all products average
+-- Description: Get all categories whose average product price is higher than all products average
 SELECT category_name
 FROM category
 where category_id in (
@@ -118,7 +118,7 @@ where category_id in (
 );
 
 --==============================================
--- Get all products that are greater than the average of their category's product price
+-- Description: Get all products that are greater than the average of their category's product price
 -- Using a CTE to calculate category average prices and then selecting products that exceed their category's average price.
 -- Using EXISTS to filter products that exceed their category's average price only once per product. (avoids duplicate rows for products in multiple categories)
 WITH category_avg AS (

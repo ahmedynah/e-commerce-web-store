@@ -21,6 +21,13 @@ entity "Product" as Product {
   product_shipping_cost : DECIMAL(10,2)
   product_price : DECIMAL(10,2)
   product_status : ENUM(active, deleted)
+  vendor_id : BIGINT <<FK>>
+}
+
+entity "Vendor" as Vendor {
+  * vendor_id : BIGINT <<PK>>
+  --
+  vendor_name : TEXT
 }
 
 entity "Comment" as Comment {
@@ -96,6 +103,8 @@ entity "Order Discount" as OrderDiscount {
   * order_id : BIGINT <<FK>>
   * discount_id : BIGINT <<FK>>
 }
+
+Vendor |o--o{ Product : supplies
 
 Product ||--o{ Comment : receives
 Customer ||--o{ Comment : writes
