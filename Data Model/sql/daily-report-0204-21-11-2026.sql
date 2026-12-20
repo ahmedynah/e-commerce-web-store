@@ -11,13 +11,13 @@ WHERE
 -- ==============================================
 
 -- Description: generate a monthly top-selling product report.
-SELECT
-    prod.product_name,
+SELECT -- noqa: ST06
     DENSE_RANK() OVER (
         ORDER BY
             SUM(oi.product_quantity * oi.product_price) DESC,
             SUM(oi.product_quantity) DESC
     ) AS "Rank",
+    prod.product_name,
     SUM(oi.product_quantity) AS "Quantity Sold",
     SUM(oi.product_quantity * oi.product_price) AS "Total Revenue"
 FROM product AS prod
@@ -42,16 +42,16 @@ WITH top_selling_products AS (
     GROUP BY oi.product_id
 )
 
-SELECT
-    p.product_id,
-    p.product_name,
-    tsp."Quantity Sold",
-    tsp."Total Revenue",
+SELECT -- noqa: ST06
     DENSE_RANK() OVER (
         ORDER BY
             tsp."Total Revenue" DESC,
             tsp."Quantity Sold" DESC
-    ) AS "Rank"
+    ) AS "Rank",
+    p.product_id,
+    p.product_name,
+    tsp."Quantity Sold",
+    tsp."Total Revenue"
 FROM product AS p
 INNER JOIN top_selling_products AS tsp
     ON p.product_id = tsp.product_id

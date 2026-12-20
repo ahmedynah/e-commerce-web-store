@@ -5,8 +5,8 @@ from sql_helpers import query
 SCRIPT = "select-subcategories-2332-22-11-2026.sql"
 
 # Category 1 has children 2 and 3, category 4 has child 5, category 6 has none.
-ADJACENCY_MARKER = "FROM category_subcategory cs"
-SELF_REFERENCE_MARKER = "FROM category parent"
+ADJACENCY_MARKER = "FROM category_subcategory AS cs"
+SELF_REFERENCE_MARKER = "FROM category AS parent"
 
 
 @pytest.mark.parametrize(

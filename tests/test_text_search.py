@@ -3,7 +3,7 @@ import pytest
 from sql_helpers import query
 
 SCRIPT = "text-search-2348-12-12-2026.sql"
-SEARCH_MARKER = "plainto_tsquery('english', :search_term)"
+SEARCH_MARKER = "PLAINTO_TSQUERY('english', :search_term)"
 
 
 @pytest.mark.parametrize(

@@ -48,40 +48,40 @@ PRODUCTS_ABOVE_CATEGORY_AVERAGE = [
 
 
 def test_daily_revenue_sums_orders_placed_that_day(db):
-    rows = query(db, SCRIPT, ':start_date::date as "Day"', {"start_date": "2025-06-10"})
+    rows = query(db, SCRIPT, ':start_date::date AS "Day"', {"start_date": "2025-06-10"})
 
     assert rows == [(date(2025, 6, 10), 3, Decimal("212.00"))]
 
 
 def test_daily_revenue_for_day_without_orders_is_zero_with_null_revenue(db):
-    rows = query(db, SCRIPT, ':start_date::date as "Day"', {"start_date": "2025-06-11"})
+    rows = query(db, SCRIPT, ':start_date::date AS "Day"', {"start_date": "2025-06-11"})
 
     assert rows == [(date(2025, 6, 11), 0, None)]
 
 
 def test_monthly_top_sellers_are_ranked_by_revenue_then_quantity(db):
-    rows = query(db, SCRIPT, "FROM product prod", {"start_date": "2025-06-01"})
+    rows = query(db, SCRIPT, "FROM product AS prod", {"start_date": "2025-06-01"})
 
     assert rows == JUNE_2025_TOP_SELLERS
 
 
 def test_monthly_top_sellers_cte_version_matches_plain_version(db):
     # The CTE version also selects product_id as its second column.
-    rows = query(db, SCRIPT, "With top_selling_products as (", {"start_date": "2025-06-01"})
+    rows = query(db, SCRIPT, "WITH top_selling_products AS (", {"start_date": "2025-06-01"})
 
     assert [(rank, *rest) for rank, _product_id, *rest in rows] == JUNE_2025_TOP_SELLERS
 
 
 @pytest.mark.parametrize(
     "marker",
-    ["SELECT cst.customer_name, ord.total_spent", "WITH monthly_customer_totals AS"],
+    ["ord.total_spent\nFROM (", "WITH monthly_customer_totals AS"],
 )
 def test_customers_over_500_in_past_month_exclude_cash_orders(db, marker):
     assert query(db, SCRIPT, marker) == PAST_MONTH_OVER_500
 
 
 def test_order_counts_per_customer_past_month_label_cash_orders(db):
-    rows = query(db, SCRIPT, "SELECT COALESCE(cst.customer_name, 'Cash Customer') AS customer_name")
+    rows = query(db, SCRIPT, "COALESCE(cst.customer_name, 'Cash Customer') AS customer_name")
 
     assert rows == PAST_MONTH_ORDER_COUNTS
 
@@ -93,7 +93,7 @@ def test_union_order_count_version_matches_left_join_version(db):
 
 
 def test_sale_history_version_matches_orders_version(db):
-    rows = query(db, SCRIPT, "FROM sale_history sh")
+    rows = query(db, SCRIPT, "FROM sale_history AS sh")
     report_date = db.execute("SELECT CURRENT_DATE").fetchone()[0]
 
     assert sorted(rows) == sorted(
@@ -105,7 +105,7 @@ def test_sale_history_version_matches_orders_version(db):
 
 
 def test_categories_with_above_average_prices(db):
-    rows = query(db, SCRIPT, "where category_id in (")
+    rows = query(db, SCRIPT, "WHERE category_id IN (")
 
     assert sorted(name for (name,) in rows) == CATEGORIES_ABOVE_AVERAGE
 

@@ -3,8 +3,8 @@ import pytest
 from sql_helpers import query
 
 SCRIPT = "popular-product-recommendation-1860-05-12-2026.sql"
-VENDOR_MARKER = "pp.vendor_id, pp.purchase_count"
-CATEGORY_MARKER = "SELECT pp.product_id, pp.product_name, pp.category_id, pp.purchase_count"
+VENDOR_MARKER = "AND pp.vendor_id IN"
+CATEGORY_MARKER = "pp.category_id,\n    pp.purchase_count"
 
 # Columns for vendor-based results: product id, name, category id, vendor id, purchase count.
 # Columns for category-based results: product id, name, category id, purchase count.
