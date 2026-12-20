@@ -7,7 +7,13 @@ skinparam linetype ortho
 skinparam roundcorner 0
 skinparam shadowing false
 
-entity "Product" as Product {
+entity "vendor" as Vendor {
+  * vendor_id : BIGINT <<PK>>
+  --
+  vendor_name : TEXT
+}
+
+entity "product" as Product {
   * product_id : BIGINT <<PK>>
   --
   product_name : VARCHAR(255)
@@ -16,21 +22,99 @@ entity "Product" as Product {
   product_size : VARCHAR(50)
   product_color : VARCHAR(50)
   product_image_url : VARCHAR(255)
-  product_weight : DECIMAL(10,2)
+  product_weight : NUMERIC(10,2)
   product_quantity_on_hand : INT
-  product_shipping_cost : DECIMAL(10,2)
-  product_price : DECIMAL(10,2)
-  product_status : ENUM(active, deleted)
-  vendor_id : BIGINT <<FK>>
+  product_shipping_cost : NUMERIC(10,2)
+  product_price : NUMERIC(10,2)
+  product_status : VARCHAR(20) ('active', 'deleted')
+  vendor_id : BIGINT <<FK>> (nullable)
 }
 
-entity "Vendor" as Vendor {
-  * vendor_id : BIGINT <<PK>>
+entity "category" as Category {
+  * category_id : BIGINT <<PK>>
   --
-  vendor_name : TEXT
+  category_name : VARCHAR(255)
+  category_description : TEXT
+  category_parent_id : BIGINT <<FK>> (nullable)
 }
 
-entity "Comment" as Comment {
+entity "category_subcategory" as CategorySubcategory {
+  * category_subcategory_id : BIGINT <<PK>>
+  --
+  * category_id : BIGINT <<FK>>
+  * subcategory_id : BIGINT <<FK>>
+}
+
+entity "product_category" as ProductCategory {
+  * product_category_id : BIGINT <<PK>>
+  --
+  * product_id : BIGINT <<FK>>
+  * category_id : BIGINT <<FK>>
+  product_category_default : BOOLEAN
+}
+
+entity "product_discount" as ProductDiscount {
+  * product_discount_id : BIGINT <<PK>>
+  --
+  * product_id : BIGINT <<FK>>
+  * discount_id : BIGINT <<FK>>
+}
+
+entity "customer" as Customer {
+  * customer_id : BIGINT <<PK>>
+  --
+  customer_name : VARCHAR(255)
+  customer_email : VARCHAR(255) <<UNIQUE>>
+  customer_password : VARCHAR(255)
+  customer_address : TEXT
+  customer_phone : VARCHAR(50)
+}
+
+entity "discount" as Discount {
+  * discount_id : BIGINT <<PK>>
+  --
+  discount_code : VARCHAR(50) <<UNIQUE>>
+  discount_description : TEXT
+  discount_amount : NUMERIC(10,2)
+  discount_percentage : NUMERIC(5,2)
+  discount_start_date : DATE
+  discount_end_date : DATE
+}
+
+entity "orders" as Orders {
+  * order_id : BIGINT <<PK>>
+  --
+  order_customer_id : BIGINT <<FK>> (nullable)
+  order_total_shipping_cost : NUMERIC(10,2)
+  order_taxes : NUMERIC(10,2)
+  order_total_cost : NUMERIC(10,2)
+  order_date : TIMESTAMP
+}
+
+entity "order_item" as OrderItem {
+  * order_item_id : BIGINT <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * product_id : BIGINT <<FK>>
+  order_item_discount : BIGINT <<FK>> (nullable)
+  product_quantity : INT
+  product_price : NUMERIC(10,2)
+  order_date : TIMESTAMP
+}
+
+entity "order_discount" as OrderDiscount {
+  * order_discount_id : BIGINT <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * discount_id : BIGINT <<FK>>
+}
+
+entity "customer_discount" as CustomerDiscount {
+  * customer_id : BIGINT <<PK, FK>>
+  * discount_id : BIGINT <<PK, FK>>
+}
+
+entity "comment" as Comment {
   * comment_id : BIGINT <<PK>>
   --
   * comment_product_id : BIGINT <<FK>>
@@ -39,87 +123,63 @@ entity "Comment" as Comment {
   comment_date : TIMESTAMP
 }
 
-entity "Order" as Order {
-  * order_id : BIGINT <<PK>>
+entity "sale_history" as SaleHistory {
+  * order_id : INT <<PK, SERIAL>>
   --
-  * order_customer_id : BIGINT <<FK>>
-  order_total_shipping_cost : DECIMAL(10,2)
-  order_taxes : DECIMAL(10,2)
-  order_total_cost : DECIMAL(10,2)
-  order_date : TIMESTAMP
-}
-
-entity "Order Item" as OrderItem {
-  * order_item_id : BIGINT <<PK>>
-  --
-  * order_id : BIGINT <<FK>>
-  * product_id : BIGINT <<FK>>
-  product_quantity : INT
-}
-
-entity "Discount" as Discount {
-  * discount_id : BIGINT <<PK>>
-  --
-  discount_code : VARCHAR(50)
-  discount_description : TEXT
-  discount_amount : DECIMAL(10,2)
-  discount_percentage : DECIMAL(5,2)
-  discount_start_date : DATE
-  discount_end_date : DATE
-}
-
-entity "Category" as Category {
-  * category_id : BIGINT <<PK>>
-  --
-  category_name : VARCHAR(255)
-  category_description : TEXT
-}
-
-entity "Product Category" as ProductCategory {
-  * product_category_id : BIGINT <<PK>>
-  --
-  * product_id : BIGINT <<FK>>
-  * category_id : BIGINT <<FK>>
-}
-
-entity "Customer" as Customer {
-  * customer_id : BIGINT <<PK>>
-  --
+  order_date : DATE
+  customer_id : INT <<nullable; NULL = cash>>
   customer_name : VARCHAR(255)
-  customer_email : VARCHAR(255)
-  customer_password : VARCHAR(255)
-  customer_address : TEXT
-  customer_phone : VARCHAR(50)
+  customer_address : VARCHAR(255)
+  product_id : INT
+  product_name : VARCHAR(255)
+  product_quantity : INT
+  product_price : NUMERIC(10,2)
 }
 
-entity "Customer Discount" as CustomerDiscount {
-  * customer_id : BIGINT <<PK, FK>>
-  * discount_id : BIGINT <<PK, FK>>
-}
-
-entity "Order Discount" as OrderDiscount {
-  * order_discount_id : BIGINT <<PK>>
+entity "product_popularity" as ProductPopularity {
+  * product_id : BIGINT
+  * category_id : BIGINT
   --
-  * order_id : BIGINT <<FK>>
-  * discount_id : BIGINT <<FK>>
+  product_name : VARCHAR(255)
+  vendor_id : BIGINT
+  purchase_count : BIGINT
 }
+
+note right of SaleHistory
+  Denormalized reporting table, no FKs.
+  Intended to be filled by a trigger on order_item,
+  but the trigger is not created (see known issues).
+end note
+
+note right of ProductPopularity
+  Materialized view, not a table.
+  Refreshed by refresh_product_popularity().
+end note
 
 Vendor |o--o{ Product : supplies
+
+Category |o--o{ Category : "parent of"
+Category ||--o{ CategorySubcategory : "category"
+Category ||--o{ CategorySubcategory : "subcategory"
 
 Product ||--o{ Comment : receives
 Customer ||--o{ Comment : writes
 
-Customer ||--o{ Order : places
-Order ||--|{ OrderItem : contains
+Customer |o--o{ Orders : places
+Orders ||--|{ OrderItem : contains
 Product ||--o{ OrderItem : ordered
+Discount |o--o{ OrderItem : "item discount"
 
 Product ||--|{ ProductCategory : classified
 Category ||--o{ ProductCategory : includes
 
+Product ||--o{ ProductDiscount : has
+Discount ||--o{ ProductDiscount : assigned
+
 Customer ||--o{ CustomerDiscount : receives
 Discount ||--o{ CustomerDiscount : assigned
 
-Order ||--o{ OrderDiscount : uses
+Orders ||--o{ OrderDiscount : uses
 Discount ||--o{ OrderDiscount : applied
 
 @enduml

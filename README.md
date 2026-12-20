@@ -15,8 +15,8 @@
 - [Actors](#actors)
 - [Use Cases](#use-cases)
 - [Data Model](#data-model)
-- [Store Owner Dashboard](#store-owner-dashboard)
-- [Customer Dashboard](#customer-dashboard)
+- [Store Owner Dashboard](#store-owner-dashboard) (to be added)
+- [Customer Dashboard](#customer-dashboard) (to be added)
 
 
 ## Introduction
@@ -79,3 +79,31 @@ The key features of this e-commerce web store include:
 - The system will be maintained and updated regularly to ensure security and performance.
 
 ## Data Model
+
+A quick reference for the PostgreSQL schema and the SQL practice files in this repo.
+
+**Start here**
+- [Data model reference](<Data Model/data-model-draft.md>): tables, columns, business rules, and known issues.
+- [ER diagram](<Data Model/e-commerce-er-diagram.puml>): PlantUML source for the schema.
+- [Mock data](<Data Model/csv_dummy_data/README.md>): CSV import notes. Read the known issues first, because the table names in that README are out of date.
+
+**Load order** (run against an empty PostgreSQL database)
+1. `Data Model/sql/create-ecommerce-product-0203-21-01-2026.sql`: core tables, constraints, and indexes.
+2. `Data Model/sql/popular-product-recommendation-1860-05-12-2026.sql`: adds `vendor`, `product.vendor_id`, and the `product_popularity` materialized view. The final queries need `:customer_id` and `:limit` parameters.
+3. `Data Model/sql/select-subcategories-2332-22-11-2026.sql`: `category_subcategory` table and hierarchy queries. It has a syntax error (see known issues).
+
+The text-search script does not run as written. See [known issues](<Data Model/data-model-draft.md#known-issues>).
+
+**Topic index**
+
+| Topic | File |
+| --- | --- |
+| Schema, constraints, FK indexes | `sql/create-ecommerce-product-0203-21-01-2026.sql` |
+| Covering and partial indexes | `sql/popular-product-recommendation-1860-05-12-2026.sql` |
+| Materialized views and refresh | `sql/popular-product-recommendation-1860-05-12-2026.sql` |
+| Recursive CTE for category trees | `sql/select-subcategories-2332-22-11-2026.sql` |
+| Triggers and denormalized history | `sql/create-ecommerce-sale-history-2156-21-11-2026.sql` |
+| Reporting (aggregates, HAVING, ranking) | `sql/daily-report-0204-21-11-2026.sql` |
+| Row and table locks | `sql/locks-2020-18-12-2026.sql` |
+| Query tuning with `EXPLAIN ANALYZE` | `sql/query-performance-optimization-practice.md` |
+| Full-text search | `sql/text-search-2348-12-12-2026.sql` |

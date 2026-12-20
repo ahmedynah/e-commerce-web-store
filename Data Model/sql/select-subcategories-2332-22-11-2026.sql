@@ -17,7 +17,7 @@ CREATE INDEX IF NOT EXISTS idx_category_subcategory_subcategory_id ON category_s
 SELECT cat.*
 FROM category_subcategory cs
 INNER JOIN category cat
-    ON cs.subcategory_id = cat.category_id;
+    ON cs.subcategory_id = cat.category_id
 WHERE cs.category_id = :category_id;
 
 -- Self-referencing approach to select subcategories for a given category
