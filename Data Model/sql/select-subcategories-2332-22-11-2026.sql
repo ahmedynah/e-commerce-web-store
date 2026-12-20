@@ -23,7 +23,7 @@ WHERE cs.category_id = :category_id;
 -- Self-referencing approach to select subcategories for a given category
 -- The advantage of this approach is that it directly uses the parent-child relationship within the same table, making it simpler for shallow hierarchies.
 -- The disadvantage is that it cannot handle deep hierarchies efficiently.
-SELECT cat.*
+SELECT child.*
 FROM category parent
 Inner join category child
 ON parent.category_id = child.category_parent_id

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My dashboard | Goodstore</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">g.</span> goodstore<span class="brand-dot">.</span></a>
+      <p class="sidebar-label">YOUR SPACE</p>
+      <nav aria-label="Customer navigation">
+        <a class="nav-link active" href="#overview"><span aria-hidden="true">&#9638;</span> Overview</a>
+        <a class="nav-link" href="#orders"><span aria-hidden="true">&#9635;</span> My orders</a>
+        <a class="nav-link" href="#discover"><span aria-hidden="true">&#10023;</span> Discover</a>
+        <a class="nav-link" href="#products"><span aria-hidden="true">&#9633;</span> Products</a>
+      </nav>
+      <div class="sidebar-bottom"><p>LOOKING AFTER THE STORE?</p><a href="/owner">Store owner dashboard &rarr;</a></div>
+    </aside>
+    <main class="main" id="overview">
+      <header class="topbar"><span>Customer dashboard</span><span class="preview-badge">Local demo</span></header>
+      <div class="content">
+        <div class="notice"><strong>Local demo:</strong> Anyone using this computer can view customer and owner data. There is no login.</div>
+        <section class="welcome">
+          <div><p class="eyebrow">YOUR LITTLE CORNER OF THE STORE</p><h1>$greeting</h1><p>Everything you love, all in one place.</p></div>
+          <span class="welcome-art" aria-hidden="true">&#10035;</span>
+        </section>
+        <form class="filters card" action="/" method="get">
+          <label for="customer">Demo customer</label>
+          <select id="customer" name="customer_id">$customer_options</select>
+          <button type="submit">Show dashboard</button>
+        </form>
+        <section id="orders" class="section">
+          <div class="section-heading"><div><p class="eyebrow">A LOOK BACK</p><h2>Your recent orders</h2></div></div>
+          <div class="card table-card"><div class="table-wrap">
+            <table><thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Items</th><th scope="col">Total</th></tr></thead><tbody>$orders</tbody></table>
+          </div><p class="card-foot">Shipping status is not available in the current database.</p></div>
+        </section>
+        <section id="discover" class="section">
+          <div class="section-heading"><div><p class="eyebrow">PICKED FOR YOU</p><h2>A little more to love</h2><p>Popular finds from categories you have purchased.</p></div></div>
+          <div class="product-grid">$recommendations</div>
+          <p class="section-note">Recommendations use the product popularity view. Refresh it after importing orders.</p>
+        </section>
+        <section id="products" class="section">
+          <div class="section-heading"><div><p class="eyebrow">FIND SOMETHING NICE</p><h2>Browse products</h2></div></div>
+          <form class="filters card" action="/#products" method="get">
+            <input type="hidden" name="customer_id" value="$customer_id">
+            <label for="search">Search</label><input id="search" name="search" value="$search" maxlength="100" placeholder="Product or description">
+            <label for="category">Category</label><select id="category" name="category_id">$category_options</select>
+            <button type="submit">Search products</button>
+          </form>
+          <div class="card table-card"><div class="table-wrap">
+            <table><thead><tr><th scope="col">Product</th><th scope="col">Description</th><th scope="col">Price</th><th scope="col">In stock</th></tr></thead><tbody>$products</tbody></table>
+          </div></div>
+        </section>
+        <footer>Made for the little things. <span>Goodstore local demo</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

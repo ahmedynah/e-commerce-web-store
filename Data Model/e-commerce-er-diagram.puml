@@ -147,8 +147,7 @@ entity "product_popularity" as ProductPopularity {
 
 note right of SaleHistory
   Denormalized reporting table, no FKs.
-  Intended to be filled by a trigger on order_item,
-  but the trigger is not created (see known issues).
+  Intended to be filled by a trigger on order_item.
 end note
 
 note right of ProductPopularity

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Store overview | Goodstore</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">g.</span> goodstore<span class="brand-dot">.</span></a>
+      <p class="sidebar-label">STORE MANAGEMENT</p>
+      <nav aria-label="Store owner navigation">
+        <a class="nav-link active" href="#overview"><span aria-hidden="true">&#9638;</span> Overview</a>
+        <a class="nav-link" href="#products"><span aria-hidden="true">&#9635;</span> Top products</a>
+        <a class="nav-link" href="#customers"><span aria-hidden="true">&#9825;</span> Customers</a>
+        <a class="nav-link" href="#categories"><span aria-hidden="true">&#9633;</span> Categories</a>
+      </nav>
+      <div class="sidebar-bottom"><p>TIME FOR A LITTLE SHOPPING?</p><a href="/">Customer dashboard &rarr;</a></div>
+    </aside>
+    <main class="main" id="overview">
+      <header class="topbar"><span>Store owner dashboard</span><span class="preview-badge">Local demo</span></header>
+      <div class="content">
+        <div class="notice"><strong>Local demo:</strong> Owner reports are not protected by a login. Use only with non-sensitive demo data.</div>
+        <section class="page-intro"><p class="eyebrow">YOUR STORE AT A GLANCE</p><h1>Good to see you, store owner</h1><p>Here's a simple look at how your store is doing.</p></section>
+        <form class="filters card" action="/owner" method="get">
+          <label for="day">Report day</label><input id="day" type="date" name="day" value="$day" required>
+          <label for="month">Sales month</label><input id="month" type="month" name="month" value="$month" required>
+          <button type="submit">Run reports</button>
+        </form>
+        <section class="section first-section" aria-labelledby="daily-title">
+          <div class="section-heading"><div><p class="eyebrow">DAILY REVENUE REPORT</p><h2 id="daily-title">Your day in numbers</h2></div><span class="date-label">$day</span></div>
+          <div class="stats-grid">
+            <article class="card stat"><span class="stat-icon peach" aria-hidden="true">&#36;</span><p>Total revenue</p><strong>$revenue</strong><small>Order totals for the day</small></article>
+            <article class="card stat"><span class="stat-icon sage" aria-hidden="true">&#9635;</span><p>Orders placed</p><strong>$order_count</strong><small>Orders for the day</small></article>
+          </div>
+        </section>
+        <div class="owner-grid">
+          <section id="products" class="section">
+            <div class="section-heading"><div><p class="eyebrow">WHAT'S SELLING</p><h2>Top products</h2><p>Ranked by revenue, then quantity sold.</p></div></div>
+            <div class="card table-card"><div class="card-title">Monthly sales <span>$month</span></div><div class="table-wrap">
+              <table><thead><tr><th scope="col">Rank / product</th><th scope="col">Units</th><th scope="col">Revenue</th></tr></thead><tbody>$top_products</tbody></table>
+            </div></div>
+          </section>
+          <section id="customers" class="section">
+            <div class="section-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2>Customers to know</h2><p>Customers with over $$500 in orders in the past month.</p></div></div>
+            <div class="card table-card"><div class="card-title">Customer spending <span>Past month</span></div><div class="table-wrap">
+              <table><thead><tr><th scope="col">Customer</th><th scope="col">Total spent</th></tr></thead><tbody>$customers</tbody></table>
+            </div></div>
+          </section>
+        </div>
+        <section id="categories" class="section">
+          <div class="section-heading"><div><p class="eyebrow">A CLOSER LOOK</p><h2>Categories above average</h2><p>Categories with an average product price above the overall average.</p></div></div>
+          <div class="card category-list">$categories</div>
+        </section>
+        <footer>A little progress, every day. <span>Goodstore local demo</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

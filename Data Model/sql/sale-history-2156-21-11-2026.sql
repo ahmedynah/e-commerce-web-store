@@ -23,7 +23,7 @@ BEGIN
             INNER JOIN order_item oi USING (order_id)
             INNER JOIN product p USING (product_id)
             LEFT JOIN customer c ON c.customer_id = o.order_customer_id
-    WHERE o.order_id = NEW.order_id; -- Ensure only the newly inserted order is added to sale_history
+    WHERE oi.order_item_id = NEW.order_item_id; -- Only the newly inserted item, so multi-item orders do not duplicate rows
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql; -- End of function definition

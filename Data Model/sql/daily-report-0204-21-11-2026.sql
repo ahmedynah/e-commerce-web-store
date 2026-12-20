@@ -92,8 +92,7 @@ SELECT
     SUM(ord.order_total_cost) AS total_spent
 FROM orders ord
 WHERE ord.order_customer_id IS NULL
-  AND ord.order_date >= CURRENT_DATE - INTERVAL '1 month'
-GROUP BY 'Cash Customer';
+  AND ord.order_date >= CURRENT_DATE - INTERVAL '1 month';
 
 -- Single pass over orders; the LEFT JOIN keeps cash orders (NULL order_customer_id), which are labelled 'Cash Customer'.
 SELECT COALESCE(cst.customer_name, 'Cash Customer') AS customer_name, COUNT(*) AS order_count, SUM(ord.order_total_cost) AS total_spent

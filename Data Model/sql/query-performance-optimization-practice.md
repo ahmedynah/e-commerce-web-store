@@ -1,7 +1,12 @@
 # Query Performance Optimization Practice
 
 Each example below shows the original query, its `EXPLAIN ANALYZE` plan, the optimization applied (indexes or a materialized view), and the plan after optimization. Timings are the `Execution Time` reported by PostgreSQL.
-
+----
+### Disclaimer
+The queries and optimizations shown here are for practice purposes and may not reflect the best possible performance strategies for all scenarios. Execution times are specific to the dataset and environment used during testing and may vary in different contexts.
+I used docker for running the PostgreSQL instance.
+Data models below are different than the already mentioned and used in the docs and  do not reflect the tables found in ./create-ecommerce-product-0203-21-11-2026.sql
+----
 ## Performance Matrix
 
 | Query | SQL before optimization | Execution time before optimization | Optimization query | Rewrite query | SQL after optimization | Execution time after optimization |
