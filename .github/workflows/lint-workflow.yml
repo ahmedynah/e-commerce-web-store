@@ -15,7 +15,7 @@ jobs:
       - name: Lint SQL files
         run: |
           for file in $(find . -name "*.sql"); do
-            sqlfluff lint "$file"
+            sqlfluff lint "$file" --dialect postgres
           done
         shell: bash
       
