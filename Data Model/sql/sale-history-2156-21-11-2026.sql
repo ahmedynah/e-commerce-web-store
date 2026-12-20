@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS sale_history (
 
 -- Function to insert a sale history record after an order item is inserted
 CREATE FUNCTION insert_sale_history_record()
-RETURNS TRIGGER 
+RETURNS TRIGGER
 AS $$ -- Function body starts here
 BEGIN
     INSERT INTO sale_history (order_date, customer_id, customer_name, customer_address, product_id, product_name, product_quantity, product_price)
@@ -34,4 +34,3 @@ CREATE OR REPLACE TRIGGER sale_history_trigger
 AFTER INSERT ON order_item
 FOR EACH ROW
 EXECUTE FUNCTION insert_sale_history_record();
-
