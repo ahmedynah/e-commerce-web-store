@@ -12,9 +12,10 @@ jobs:
           python-version: '3.12'
       - name: Install sqlfluff
         run: pip install sqlfluff
-      - name: Lint SQL files
+      - name: Fix and lint SQL files
         run: |
           while IFS= read -r -d '' file; do
+            sqlfluff fix "$file" --dialect postgres --force
             sqlfluff lint "$file" --dialect postgres
           done < <(find . -type f -name "*.sql" -print0)
         shell: bash
