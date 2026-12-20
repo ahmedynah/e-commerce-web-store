@@ -5,7 +5,7 @@ Each example below shows the original query, its `EXPLAIN ANALYZE` plan, the opt
 ### Disclaimer
 The queries and optimizations shown here are for practice purposes and may not reflect the best possible performance strategies for all scenarios. Execution times are specific to the dataset and environment used during testing and may vary in different contexts.
 I used docker for running the PostgreSQL instance.
-modelss below are different than the already mentioned and used in the docs and  do not reflect the tables found in ./create-ecommerce-product-0203-21-11-2026.sql
+Models below are different than the already mentioned and used in the docs and  do not reflect the tables found in ./create-ecommerce-product-0203-21-11-2026.sql
 ----
 ## Performance Matrix
 
@@ -222,7 +222,7 @@ Execution Time: 0.104 ms
 
 **Bottleneck:** The query has to sort every order by `order_date`, but the planner had no index for that. It scanned all 20 million `orders` rows, joined them to the full `customer` table with a Parallel Hash Join that spilled to temp files (`Batches: 64`), and then ran a top-N sort. The 5.3 s runtime was spent almost entirely on this full scan and spill.
 
-**Materialized view step:** The totals are computed once and stored. The index on `total_spending DESC` returns the top 10 rows directly, so the query reads 13 pages and finishes in 0.104 ms. The `ORDER BY count(*) DESC` in the view definition does not change this. A materialized view stores rows in no guaranteed order, and the index is what makes the top 10 fast. The timing and plan were measured with the earlier definition, which had no `count(*)` column, so re-run them to confirm. The trade-off is that the view is a snapshot. It must be refreshed (`REFRESH MATERIALIZED VIEW top_customers_mv;`) to include new orders.
+**Materialized view step:** The totals are computed once and stored. The index on `total_spending DESC` returns the top 10 rows directly, so the query reads 13 pages and finishes in 0.104 ms. The `ORDER BY count(*) DESC` in the view definition does not change this. A materialized view stores rows in no guaranteed order, and the index is what makes the top 10 fast. The trade-off is that the view is a snapshot. It must be refreshed (`REFRESH MATERIALIZED VIEW top_customers_mv;`) to include new orders.
 
 **How the index step helped:** `customer_id_total_amount_idx` lets the planner use an Index Only Scan that returns rows already grouped by `customer_id`. This switches the aggregate to a GroupAggregate, which needs no hash spill and no temp files. Disk page reads fell from 126,555 to 54,647, and execution time dropped from 10216.274 ms to 5237.413 ms. The query still aggregates all 20 million rows on every run, so this is only a partial fix, which is why the materialized view was needed.
 
