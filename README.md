@@ -68,6 +68,14 @@ Do not open the dashboard HTML files directly in a browser. They are server temp
 
 The customer selector loads order history and category-based recommendations. Product search and the category filter query active products. The owner page runs daily revenue, monthly top-selling products, customers spending over $500 in the past month, and above-average-price category reports. Report buttons submit forms to the local server; the server uses parameterized SQL and read-only transactions. These are reporting views, not shopping or inventory management actions.
 
+### Customer dashboard
+
+![Customer dashboard running locally](<dashboard/customer-dashboard.png>)
+
+### Store owner dashboard
+
+![Store owner dashboard running locally](<dashboard/owner-dashboard.png>)
+
 ## Domain
 
 The domain of this project is e-commerce, focusing on online retail and digital storefront management. It encompasses functionalities for both customers and store owners, including product browsing, order placement, order tracking, and administrative management of products, orders, and customer information.
