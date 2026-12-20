@@ -17,7 +17,7 @@ _PLACEHOLDER = re.compile(r"(?<![:\w]):([A-Za-z_]\w*)")
 # Scripts that build the schema, in README load order. Each entry lists substrings of
 # statements to skip: MySQL-only text-search DDL cannot run on PostgreSQL.
 SCHEMA_SCRIPTS = (
-    ("create-ecommerce-product-0203-21-01-2026.sql", ()),
+    ("create-ecommerce-product-0203-21-11-2026.sql", ()),
     ("popular-product-recommendation-1860-05-12-2026.sql", ()),
     ("select-subcategories-2332-22-11-2026.sql", ()),
     ("sale-history-2156-21-11-2026.sql", ()),

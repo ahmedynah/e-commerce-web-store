@@ -180,7 +180,7 @@ The text-search script has two blocks. The MySQL block is intentional for MySQL 
 
 | Topic | File |
 | --- | --- |
-| Schema, constraints, FK indexes | `sql/create-ecommerce-product-0203-21-01-2026.sql` |
+| Schema, constraints, FK indexes | `sql/create-ecommerce-product-0203-21-11-2026.sql` |
 | Covering and partial indexes | `sql/popular-product-recommendation-1860-05-12-2026.sql` |
 | Materialized views and refresh | `sql/popular-product-recommendation-1860-05-12-2026.sql` |
 | Recursive CTE for category trees | `sql/select-subcategories-2332-22-11-2026.sql` |
