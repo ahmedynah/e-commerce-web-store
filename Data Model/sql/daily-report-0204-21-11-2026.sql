@@ -1,138 +1,186 @@
--- Description: generate a daily report of the total revenue for a specific date.
-SELECT :start_date::date as "Day", COUNT(*) as "Order Count", SUM(ord.order_total_cost) AS "Total Revenue"
+-- noqa: disable=RF05
+SELECT
+    :start_date::date AS "Day",
+    COUNT(*) AS "Order Count",
+    SUM(ord.order_total_cost) AS "Total Revenue"
 FROM orders AS ord
-WHERE ord.order_date >= :start_date::timestamp and ord.order_date < :start_date::timestamp + INTERVAL '1 day';
+WHERE
+    ord.order_date >= :start_date::timestamp
+    AND ord.order_date < :start_date::timestamp + interval '1 day';
 
---==============================================
+-- ==============================================
 
--- Description: generate a monthly report of the top-selling products in a given month.
-
-SELECT DENSE_RANK() OVER (ORDER BY SUM(oi.product_quantity * oi.product_price) DESC, SUM(oi.product_quantity) DESC) as "Rank", prod.product_name, SUM(oi.product_quantity) as "Quantity Sold", SUM(oi.product_quantity * oi.product_price) as "Total Revenue"
-FROM product prod
-INNER JOIN order_item oi
-USING (product_id) 
-WHERE oi.order_date >= :start_date::timestamp AND oi.order_date < :start_date::timestamp + INTERVAL '1 month'
+-- Description: generate a monthly top-selling product report.
+SELECT
+    prod.product_name,
+    DENSE_RANK() OVER (
+        ORDER BY
+            SUM(oi.product_quantity * oi.product_price) DESC,
+            SUM(oi.product_quantity) DESC
+    ) AS "Rank",
+    SUM(oi.product_quantity) AS "Quantity Sold",
+    SUM(oi.product_quantity * oi.product_price) AS "Total Revenue"
+FROM product AS prod
+INNER JOIN order_item AS oi
+    ON prod.product_id = oi.product_id
+WHERE
+    oi.order_date >= :start_date::timestamp
+    AND oi.order_date < :start_date::timestamp + interval '1 month'
 GROUP BY prod.product_id, prod.product_name
 ORDER BY "Rank";
 
--- The below approach is clearly more readable and maintainable as it uses a CTE to pre-aggregate the top-selling products for the month.
--- This CTE approach helps in breaking down the query into logical steps, making it easier to understand and maintain.
-With top_selling_products as (
-SELECT oi.product_id, sum(oi.product_quantity) as "Quantity Sold", sum(oi.product_quantity * oi.product_price) as "Total Revenue"
-FROM order_item oi
-WHERE oi.order_date >= :start_date::timestamp AND oi.order_date < :start_date::timestamp + INTERVAL '1 month' -- BETWEEN :start_date AND :start_date + INTERVAL '1 month' can lead to double counting orders on the boundary date for the next months when reporting monthly totals.
-GROUP BY oi.product_id
+-- CTE approach to calculate monthly totals first.
+WITH top_selling_products AS (
+    SELECT
+        oi.product_id,
+        SUM(oi.product_quantity) AS "Quantity Sold",
+        SUM(oi.product_quantity * oi.product_price) AS "Total Revenue"
+    FROM order_item AS oi
+    WHERE
+        oi.order_date >= :start_date::timestamp
+        AND oi.order_date < :start_date::timestamp + interval '1 month'
+    GROUP BY oi.product_id
 )
-SELECT DENSE_RANK() OVER (ORDER BY tsp."Total Revenue" DESC, tsp."Quantity Sold" DESC) as "Rank", p.product_id, p.product_name, tsp."Quantity Sold", tsp."Total Revenue"
-FROM product p
-INNER JOIN top_selling_products tsp
-USING(product_id)
+
+SELECT
+    p.product_id,
+    p.product_name,
+    tsp."Quantity Sold",
+    tsp."Total Revenue",
+    DENSE_RANK() OVER (
+        ORDER BY
+            tsp."Total Revenue" DESC,
+            tsp."Quantity Sold" DESC
+    ) AS "Rank"
+FROM product AS p
+INNER JOIN top_selling_products AS tsp
+    ON p.product_id = tsp.product_id
 ORDER BY "Rank";
 
---==============================================
+-- ==============================================
 
--- Description: retrieve a list of customers who have placed orders totaling more than $500 in the past month, 
--- include customer names and their total order amounts.
-SELECT cst.customer_name, ord.total_spent
+-- Description: find customers with monthly totals above $500.
+SELECT
+    cst.customer_name,
+    ord.total_spent
 FROM (
-    -- Subquery to calculate total spent per customer in the past month, note this is a standard query not a correlated one.
-    SELECT o.order_customer_id, sum(o.order_total_cost) as total_spent
-    FROM orders o
-    WHERE o.order_date >= CURRENT_DATE - INTERVAL '1 month'
+    SELECT
+        o.order_customer_id,
+        SUM(o.order_total_cost) AS total_spent
+    FROM orders AS o
+    WHERE o.order_date >= CURRENT_DATE - interval '1 month'
     GROUP BY o.order_customer_id
     HAVING SUM(o.order_total_cost) > 500
-) ord
-INNER JOIN customer cst
+) AS ord
+INNER JOIN customer AS cst
     ON ord.order_customer_id = cst.customer_id;
--- This is a more readable and maintainable approach using a CTE (Common Table Expression) to pre-aggregate the order totals per customer for the past month, while giving equal performance benefits as the subquery approach.
+
+-- CTE approach for monthly customer totals.
 WITH monthly_customer_totals AS (
-    SELECT o.order_customer_id, SUM(o.order_total_cost) AS total_spent
-    FROM orders o
-    WHERE o.order_date >= CURRENT_DATE - INTERVAL '1 month'
+    SELECT
+        o.order_customer_id,
+        SUM(o.order_total_cost) AS total_spent
+    FROM orders AS o
+    WHERE o.order_date >= CURRENT_DATE - interval '1 month'
     GROUP BY o.order_customer_id
     HAVING SUM(o.order_total_cost) > 500
 )
-SELECT cst.customer_name, mct.total_spent
-FROM monthly_customer_totals mct
-INNER JOIN customer cst
+
+SELECT
+    cst.customer_name,
+    mct.total_spent
+FROM monthly_customer_totals AS mct
+INNER JOIN customer AS cst
     ON mct.order_customer_id = cst.customer_id;
 
--- The above query can be optimized if a materialized view or a temporary table is used to pre-aggregate the order totals per customer for the past month.
--- For example, a materialized view could be created as follows:
--- CREATE MATERIALIZED VIEW monthly_customer_totals AS
--- SELECT o.order_customer_id, SUM(o.order_total_cost) AS total_spent
--- FROM orders o
--- WHERE o.order_date >= CURRENT_DATE - INTERVAL '1 month'
--- GROUP BY o.order_customer_id
--- HAVING SUM(o.order_total_cost) > 500;
-
--- Denormalized approach can also be used, where the order totals per customer for the past month are calculated on the fly without using a materialized view.
-SELECT sh.customer_name, SUM(sh.product_quantity) as "Quantity Sold", SUM(sh.product_quantity * sh.product_price) as "Total Revenue", CURRENT_DATE as "Report Date"
-FROM sale_history sh
-WHERE sh.order_date >= (CURRENT_DATE - INTERVAL '1 MONTH')::date AND sh.order_date < CURRENT_DATE
+-- Denormalized sale history report.
+SELECT
+    sh.customer_name,
+    SUM(sh.product_quantity) AS "Quantity Sold",
+    SUM(sh.product_quantity * sh.product_price) AS "Total Revenue",
+    CURRENT_DATE AS "Report Date"
+FROM sale_history AS sh
+WHERE
+    sh.order_date >= (CURRENT_DATE - interval '1 month')::date
+    AND sh.order_date < CURRENT_DATE
 GROUP BY sh.customer_id, sh.customer_name
 HAVING SUM(sh.product_quantity * sh.product_price) > 500;
 
---==============================================
--- Description: List the number of orders placed by each customer in the past month, including customer names and order counts, handle cash customers whose data may not be in the customer table.
--- Scans the orders table twice (once per UNION branch), so the LEFT JOIN version below is preferred for large datasets.
-SELECT 
+-- ==============================================
+
+-- Description: count orders and spending for named and cash customers.
+SELECT
     cst.customer_name,
     COUNT(*) AS order_count,
     SUM(ord.order_total_cost) AS total_spent
-FROM orders ord
-Inner join customer cst
+FROM orders AS ord
+INNER JOIN customer AS cst
     ON ord.order_customer_id = cst.customer_id
-WHERE ord.order_date >= CURRENT_DATE - INTERVAL '1 month'
+WHERE ord.order_date >= CURRENT_DATE - interval '1 month'
 GROUP BY cst.customer_name, ord.order_customer_id
+
 UNION ALL
-SELECT 
+
+SELECT
     'Cash Customer' AS customer_name,
     COUNT(*) AS order_count,
     SUM(ord.order_total_cost) AS total_spent
-FROM orders ord
-WHERE ord.order_customer_id IS NULL
-  AND ord.order_date >= CURRENT_DATE - INTERVAL '1 month';
+FROM orders AS ord
+WHERE
+    ord.order_customer_id IS NULL
+    AND ord.order_date >= CURRENT_DATE - interval '1 month';
 
--- Single pass over orders; the LEFT JOIN keeps cash orders (NULL order_customer_id), which are labelled 'Cash Customer'.
-SELECT COALESCE(cst.customer_name, 'Cash Customer') AS customer_name, COUNT(*) AS order_count, SUM(ord.order_total_cost) AS total_spent
-FROM orders ord
-LEFT JOIN customer cst
+-- Single-pass LEFT JOIN report.
+SELECT
+    COALESCE(cst.customer_name, 'Cash Customer') AS customer_name,
+    COUNT(*) AS order_count,
+    SUM(ord.order_total_cost) AS total_spent
+FROM orders AS ord
+LEFT JOIN customer AS cst
     ON ord.order_customer_id = cst.customer_id
-WHERE ord.order_date >= CURRENT_DATE - INTERVAL '1 month'
+WHERE ord.order_date >= CURRENT_DATE - interval '1 month'
 GROUP BY cst.customer_name, ord.order_customer_id
-order by total_spent DESC;
+ORDER BY total_spent DESC;
 
---==============================================
--- Description: Get all categories whose average product price is higher than all products average
+-- ==============================================
+
+-- Description: get categories above the overall average product price.
 SELECT category_name
 FROM category
-where category_id in (
-    select category_id
-    from product_category pc
-    join product p
-    on p.product_id = pc.product_id
+WHERE category_id IN (
+    SELECT pc.category_id
+    FROM product_category AS pc
+    INNER JOIN product AS p
+        ON pc.product_id = p.product_id
     GROUP BY pc.category_id
-    HAVING AVG(p.product_price) > (SELECT AVG(product_price) FROM product)
+    HAVING
+        AVG(p.product_price)
+        > (SELECT AVG(p2.product_price) FROM product AS p2)
 );
 
---==============================================
--- Description: Get all products that are greater than the average of their category's product price
--- Using a CTE to calculate category average prices and then selecting products that exceed their category's average price.
--- Using EXISTS to filter products that exceed their category's average price only once per product. (avoids duplicate rows for products in multiple categories)
+-- ==============================================
+
+-- Description: get products above their category average price.
 WITH category_avg AS (
-    SELECT pc.category_id, AVG(p.product_price) AS avg_price
-    FROM product_category pc
-    JOIN product p
-    ON p.product_id = pc.product_id
+    SELECT
+        pc.category_id,
+        AVG(p.product_price) AS avg_price
+    FROM product_category AS pc
+    INNER JOIN product AS p
+        ON pc.product_id = p.product_id
     GROUP BY pc.category_id
 )
-SELECT product_id, product_price
-FROM product p
+
+SELECT
+    p.product_id,
+    p.product_price
+FROM product AS p
 WHERE EXISTS (
-    SELECT 1 
-    FROM product_category pc
-    JOIN category_avg ca
-    USING(category_id)
-    WHERE pc.product_id = p.product_id and p.product_price > ca.avg_price
+    SELECT 1
+    FROM product_category AS pc
+    INNER JOIN category_avg AS ca
+        ON pc.category_id = ca.category_id
+    WHERE
+        pc.product_id = p.product_id
+        AND p.product_price > ca.avg_price
 );
