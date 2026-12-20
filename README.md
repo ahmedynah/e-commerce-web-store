@@ -209,7 +209,7 @@ python -m pytest tests
 
 ## ERD Diagram
 
-The PlantUML source is [e-commerce-er-diagram.puml](<models/e-commerce-er-diagram.puml>). The preview below is the same schema written in Mermaid so GitHub can render it directly. Keep the two in sync when the schema changes.
+The PlantUML source is [e-commerce-er-diagram.puml](<models/e-commerce-er-diagram.puml>). The preview below is the same schema written in Mermaid so GitHub can render it directly.
 
 ```mermaid
 erDiagram
@@ -342,8 +342,6 @@ erDiagram
     orders ||--o{ order_discount : uses
     discount ||--o{ order_discount : applied
 ```
-
-`sale_history` (a trigger-filled reporting table with no foreign keys) and `product_popularity` (a materialized view) have no relationship lines, as in the PlantUML source.
 
 ## Reports
 
