@@ -8,10 +8,8 @@ on:
       - main
 jobs:
   lint:
-    # use reusable workflow for linting SQL
     uses: ./.github/workflows/lint-workflow.yml
     secrets: inherit
-  # use a separate job for running tests and make sure the workflow succeeds only if all tests pass
   test:
     runs-on: ubuntu-latest
     needs: lint
@@ -32,7 +30,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ecommerce_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

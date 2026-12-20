@@ -1,4 +1,4 @@
-# Data Model Reference
+# models Reference
 
 Current PostgreSQL schema, using physical table names. Source of truth: the [sql scripts](sql/) and the [ER diagram](e-commerce-er-diagram.puml). Columns marked *(nullable)* allow `NULL`. Everything else is `NOT NULL` unless noted.
 

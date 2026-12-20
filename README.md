@@ -133,7 +133,7 @@ The key features of this e-commerce web store include:
 
 ## Database Design
 
-The schema targets PostgreSQL. The [Data Model](<Data Model/>) folder contains the DDL, the SQL practice scripts, and the mock CSV data.
+The schema targets PostgreSQL. The [models](<models/>) folder contains the DDL, the SQL practice scripts, and the mock CSV data.
 
 ### Entities
 
@@ -173,14 +173,14 @@ The schema targets PostgreSQL. The [Data Model](<Data Model/>) folder contains t
 ### Setup
 
 **Start here**
-- [Data model reference](<Data Model/data-model-draft.md>): tables, columns, and business rules.
-- [ER diagram](<Data Model/e-commerce-er-diagram.puml>): PlantUML source for the schema.
-- [Mock data](<Data Model/csv_dummy_data/README.md>): CSV import notes.
+- [models reference](<models/data-model-draft.md>): tables, columns, and business rules.
+- [ER diagram](<models/e-commerce-er-diagram.puml>): PlantUML source for the schema.
+- [Mock data](<models/csv_dummy_data/README.md>): CSV import notes.
 
 **Load order** (run against an empty PostgreSQL database)
-1. `Data Model/sql/create-ecommerce-product-0203-21-11-2026.sql`: core tables, constraints, and indexes.
-2. `Data Model/sql/popular-product-recommendation-1860-05-12-2026.sql`: adds `vendor`, `product.vendor_id`, and the `product_popularity` materialized view. The final queries need `:customer_id` and `:limit` parameters.
-3. `Data Model/sql/select-subcategories-2332-22-11-2026.sql`: `category_subcategory` table and hierarchy queries, including a recursive CTE for the full category tree.
+1. `models/sql/create-ecommerce-product-0203-21-11-2026.sql`: core tables, constraints, and indexes.
+2. `models/sql/popular-product-recommendation-1860-05-12-2026.sql`: adds `vendor`, `product.vendor_id`, and the `product_popularity` materialized view. The final queries need `:customer_id` and `:limit` parameters.
+3. `models/sql/select-subcategories-2332-22-11-2026.sql`: `category_subcategory` table and hierarchy queries, including a recursive CTE for the full category tree.
 
 The text-search script has two blocks. The MySQL block is intentional for MySQL deployments and is skipped on PostgreSQL. The PostgreSQL block runs as written.
 
@@ -208,11 +208,11 @@ python -m pytest tests
 
 ## ERD Diagram
 
-The PlantUML source is [e-commerce-er-diagram.puml](<Data Model/e-commerce-er-diagram.puml>). Render it with any PlantUML tool to view the diagram.
+The PlantUML source is [e-commerce-er-diagram.puml](<models/e-commerce-er-diagram.puml>). Render it with any PlantUML tool to view the diagram.
 
 ## Reports
 
-Each report is a query in [daily-report-0204-21-11-2026.sql](<Data Model/sql/daily-report-0204-21-11-2026.sql>) or [popular-product-recommendation-1860-05-12-2026.sql](<Data Model/sql/popular-product-recommendation-1860-05-12-2026.sql>). Parameters use the `:name` syntax.
+Each report is a query in [daily-report-0204-21-11-2026.sql](<models/sql/daily-report-0204-21-11-2026.sql>) or [popular-product-recommendation-1860-05-12-2026.sql](<models/sql/popular-product-recommendation-1860-05-12-2026.sql>). Parameters use the `:name` syntax.
 
 #### 1\. Daily Revenue Report
 
@@ -313,11 +313,11 @@ Notes:
 
 *   Products priced below 10 have no vendor in the sample data, so they are excluded from vendor-based recommendations.
 *   The script also includes a category-only variant, which drops the vendor condition.
-*   The query and index design are described in [query-performance-optimization-practice.md](<Data Model/sql/query-performance-optimization-practice.md>).
+*   The query and index design are described in [query-performance-optimization-practice.md](<models/sql/query-performance-optimization-practice.md>).
 
 ## Concurrency and Locking
 
-PostgreSQL locks whole rows, not individual columns, so `stock_quantity` cannot be locked on its own. The examples below use the current `product` table. The [locks script](<Data Model/sql/locks-2020-18-12-2026.sql>) is illustrative.
+PostgreSQL locks whole rows, not individual columns, so `stock_quantity` cannot be locked on its own. The examples below use the current `product` table. The [locks script](<models/sql/locks-2020-18-12-2026.sql>) is illustrative.
 
 ### 1\. Lock a Specific Product Row
 
@@ -395,4 +395,4 @@ Disadvantages:
 ## Future Improvements
 
 *   **Production dashboards:** add authentication, authorization, and a production web server before using real customer data.
-*   **Different table names:** the [query-performance practice](<Data Model/sql/query-performance-optimization-practice.md>) uses names such as `products` and `order_details`. The current names are `product`, `orders`, and `order_item`.
+*   **Different table names:** the [query-performance practice](<models/sql/query-performance-optimization-practice.md>) uses names such as `products` and `order_details`. The current names are `product`, `orders`, and `order_item`.

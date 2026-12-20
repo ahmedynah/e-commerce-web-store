@@ -15,8 +15,38 @@ import psycopg
 from psycopg.rows import dict_row
 
 DIRECTORY = Path(__file__).resolve().parent
+SQL_DIR = DIRECTORY.parent / "models" / "sql"
 HOST = "127.0.0.1"
 PORT = 8000
+RECOMMENDATION_LIMIT = 6
+PLACEHOLDER = re.compile(r"(?<![:\w]):([A-Za-z_]\w*)")
+STATEMENT_TAG = re.compile(r"^-- name: ([a-z_]+)$", re.MULTILINE)
+
+
+def load_statements(file_name):
+    """Map each "-- name: <name>" tag in a repository SQL script to the statement that follows it.
+
+    A statement runs up to its first semicolon. The :name placeholders become psycopg's %(name)s style.
+    """
+    script = (SQL_DIR / file_name).read_text(encoding="utf-8")
+    statements = {}
+    for tag in STATEMENT_TAG.finditer(script):
+        name = tag.group(1)
+        if name in statements:
+            raise ValueError(f"duplicate statement name {name!r} in {file_name}")
+        end = script.find(";", tag.end())
+        if end == -1:
+            raise ValueError(f"statement {name!r} in {file_name} has no terminating semicolon")
+        statements[name] = PLACEHOLDER.sub(r"%(\1)s", script[tag.end():end].strip().replace("%", "%%"))
+    return statements
+
+
+DAILY_REPORT = load_statements("daily-report-0204-21-11-2026.sql")
+DAILY_SALES_SQL = DAILY_REPORT["daily_sales"]
+TOP_PRODUCTS_SQL = DAILY_REPORT["monthly_top_products"]
+MONTHLY_CUSTOMERS_SQL = DAILY_REPORT["monthly_customer_totals"]
+CATEGORIES_ABOVE_AVERAGE_SQL = DAILY_REPORT["categories_above_average_price"]
+RECOMMENDATIONS_SQL = load_statements("popular-product-recommendation-1860-05-12-2026.sql")["category_recommendations"]
 
 
 def text(value):
@@ -92,25 +122,7 @@ def customer_page(conn, params):
             (customer_id,),
         ).fetchall()
         recommendations = conn.execute(
-            """
-            WITH customer_purchases AS (
-                SELECT DISTINCT oi.product_id, pc.category_id
-                FROM order_item oi
-                JOIN orders o USING (order_id)
-                JOIN product_category pc USING (product_id)
-                WHERE o.order_customer_id = %s AND pc.product_category_default = TRUE
-            )
-            SELECT pp.product_name, c.category_name, pp.purchase_count
-            FROM product_popularity pp
-            JOIN product p USING (product_id)
-            JOIN category c ON c.category_id = pp.category_id
-            WHERE pp.category_id IN (SELECT category_id FROM customer_purchases)
-              AND NOT EXISTS (SELECT 1 FROM customer_purchases cp WHERE cp.product_id = pp.product_id)
-              AND p.product_status = 'active'
-            ORDER BY pp.purchase_count DESC, pp.product_id
-            LIMIT 6
-            """,
-            (customer_id,),
+            RECOMMENDATIONS_SQL, {"customer_id": customer_id, "limit": RECOMMENDATION_LIMIT}
         ).fetchall()
 
     products = conn.execute(
@@ -135,9 +147,10 @@ def customer_page(conn, params):
          row["items"] or "No items", money(row["order_total_cost"]))
         for row in orders
     ]
+    category_names = {row["category_id"]: row["category_name"] for row in categories}
     cards = "".join(
         '<article class="card product-card"><div class="product-art art-sage" aria-hidden="true">&#10043;</div>'
-        f'<div class="product-copy"><span class="pill">{text(row["category_name"])}</span>'
+        f'<div class="product-copy"><span class="pill">{text(category_names[row["category_id"]])}</span>'
         f'<h3>{text(row["product_name"])}</h3><p>{text(row["purchase_count"])} purchased</p></div></article>'
         for row in recommendations
     )
@@ -165,61 +178,22 @@ def owner_page(conn, params):
     try:
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not re.fullmatch(r"\d{4}-\d{2}", month):
             raise ValueError
-        date.fromisoformat(day)
+        day_start = date.fromisoformat(day)
         month_start = date.fromisoformat(month + "-01")
     except ValueError as exc:
         raise ValueError("Choose a valid report day and sales month.") from exc
 
-    daily = conn.execute(
-        """
-        SELECT COUNT(*) AS order_count, SUM(order_total_cost) AS revenue
-        FROM orders
-        WHERE order_date >= %s::date AND order_date < %s::date + INTERVAL '1 day'
-        """, (day, day)
-    ).fetchone()
-    top = conn.execute(
-        """
-        WITH top_selling_products AS (
-            SELECT oi.product_id, SUM(oi.product_quantity) AS quantity,
-                   SUM(oi.product_quantity * oi.product_price) AS revenue
-            FROM order_item oi
-            WHERE oi.order_date >= %s::date AND oi.order_date < %s::date + INTERVAL '1 month'
-            GROUP BY oi.product_id
-        )
-        SELECT DENSE_RANK() OVER (ORDER BY tsp.revenue DESC, tsp.quantity DESC) AS rank,
-               p.product_name, tsp.quantity, tsp.revenue
-        FROM product p JOIN top_selling_products tsp USING (product_id)
-        ORDER BY rank, p.product_id
-        """, (month_start, month_start)
-    ).fetchall()
-    customers = conn.execute(
-        """
-        WITH monthly_customer_totals AS (
-            SELECT order_customer_id, SUM(order_total_cost) AS total_spent
-            FROM orders WHERE order_date >= CURRENT_DATE - INTERVAL '1 month'
-            GROUP BY order_customer_id HAVING SUM(order_total_cost) > 500
-        )
-        SELECT c.customer_name, m.total_spent
-        FROM monthly_customer_totals m JOIN customer c ON m.order_customer_id = c.customer_id
-        ORDER BY m.total_spent DESC, c.customer_id
-        """
-    ).fetchall()
-    categories = conn.execute(
-        """
-        SELECT c.category_name FROM category c
-        WHERE c.category_id IN (
-            SELECT pc.category_id FROM product_category pc JOIN product p USING (product_id)
-            GROUP BY pc.category_id
-            HAVING AVG(p.product_price) > (SELECT AVG(product_price) FROM product)
-        )
-        ORDER BY c.category_name, c.category_id
-        """
-    ).fetchall()
+    daily = conn.execute(DAILY_SALES_SQL, {"start_date": day_start}).fetchone()
+    top = conn.execute(TOP_PRODUCTS_SQL, {"start_date": month_start}).fetchall()
+    customers = sorted(conn.execute(MONTHLY_CUSTOMERS_SQL).fetchall(),
+                       key=lambda row: row["total_spent"], reverse=True)
+    categories = sorted(conn.execute(CATEGORIES_ABOVE_AVERAGE_SQL).fetchall(),
+                        key=lambda row: row["category_name"])
     return Template((DIRECTORY / "owner.html").read_text(encoding="utf-8")).substitute(
-        day=text(day), month=text(month), revenue=text(money(daily["revenue"])),
-        order_count=text(daily["order_count"]),
-        top_products=table_rows([(f'{row["rank"]}  {row["product_name"]}', row["quantity"],
-                                  money(row["revenue"])) for row in top], 3),
+        day=text(day), month=text(month), revenue=text(money(daily["Total Revenue"])),
+        order_count=text(daily["Order Count"]),
+        top_products=table_rows([(f'{row["Rank"]}  {row["product_name"]}', row["Quantity Sold"],
+                                  money(row["Total Revenue"])) for row in top], 3),
         customers=table_rows([(row["customer_name"], money(row["total_spent"])) for row in customers], 2),
         categories="".join(f'<span class="category-chip">{text(row["category_name"])}</span>' for row in categories)
         or '<span class="subtle">No categories found.</span>',

@@ -5,7 +5,7 @@ Each example below shows the original query, its `EXPLAIN ANALYZE` plan, the opt
 ### Disclaimer
 The queries and optimizations shown here are for practice purposes and may not reflect the best possible performance strategies for all scenarios. Execution times are specific to the dataset and environment used during testing and may vary in different contexts.
 I used docker for running the PostgreSQL instance.
-Data models below are different than the already mentioned and used in the docs and  do not reflect the tables found in ./create-ecommerce-product-0203-21-11-2026.sql
+modelss below are different than the already mentioned and used in the docs and  do not reflect the tables found in ./create-ecommerce-product-0203-21-11-2026.sql
 ----
 ## Performance Matrix
 

@@ -1,4 +1,5 @@
 -- noqa: disable=RF05
+-- name: daily_sales
 SELECT
     :start_date::date AS "Day",
     COUNT(*) AS "Order Count",
@@ -30,6 +31,7 @@ GROUP BY prod.product_id, prod.product_name
 ORDER BY "Rank";
 
 -- CTE approach to calculate monthly totals first.
+-- name: monthly_top_products
 WITH top_selling_products AS (
     SELECT
         oi.product_id,
@@ -76,6 +78,7 @@ INNER JOIN customer AS cst
     ON ord.order_customer_id = cst.customer_id;
 
 -- CTE approach for monthly customer totals.
+-- name: monthly_customer_totals
 WITH monthly_customer_totals AS (
     SELECT
         o.order_customer_id,
@@ -145,6 +148,7 @@ ORDER BY total_spent DESC;
 -- ==============================================
 
 -- Description: get categories above the overall average product price.
+-- name: categories_above_average_price
 SELECT category_name
 FROM category
 WHERE category_id IN (

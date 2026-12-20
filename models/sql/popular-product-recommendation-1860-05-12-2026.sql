@@ -126,6 +126,7 @@ LIMIT :limit;
 -- ===============
 -- Recommend popular products from the categories the customer has bought from,
 -- excluding products the customer has already purchased.
+-- name: category_recommendations
 WITH customer_purchases AS (
     SELECT DISTINCT
         oi.product_id,

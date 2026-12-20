@@ -23,7 +23,7 @@ def dashboard_server(monkeypatch):
     try:
         scoped_dsn = make_conninfo(dsn, options=f"-c search_path={schema}")
         with psycopg.connect(scoped_dsn) as conn:
-            conn.execute((app.DIRECTORY.parent / "Data Model" / "sql" /
+            conn.execute((app.DIRECTORY.parent / "models" / "sql" /
                           "create-ecommerce-product-0203-21-11-2026.sql").read_text(encoding="utf-8"))
             conn.execute("""
                 INSERT INTO customer (customer_id, customer_name, customer_email, customer_password)

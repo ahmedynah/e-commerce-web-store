@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SQL_DIR = REPO_ROOT / "Data Model" / "sql"
+SQL_DIR = REPO_ROOT / "models" / "sql"
 SEED_FILE = Path(__file__).resolve().parent / "sql" / "seed_functions.sql"
 
 # psql-style :name placeholders. The lookbehind keeps PostgreSQL "::" casts intact.
