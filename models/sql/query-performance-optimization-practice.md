@@ -20,11 +20,8 @@ modelss below are different than the already mentioned and used in the docs and 
 
 > The "SQL" columns show each query on one line so it fits in a table cell. The formatted, multi-line versions are in the sections below.
 >
-> The materialized view rewrite is inferred from the plan, which scans `top_customers_mv` directly. The original file did not include the rewritten SQL.
->
 > The "1000 most recent orders" rewrite changes the output shape: the name columns are combined into one column.
->
-> The materialized view timing (0.104 ms) and plan were measured with the earlier view definition, which had no `count(*)` column. Re-run the `EXPLAIN ANALYZE` after the change to update them.
+
 
 ---
 

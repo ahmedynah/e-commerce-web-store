@@ -24,6 +24,7 @@ The project focuses on fundamental database concepts, including relational model
 - [Reports](#reports)
 - [Concurrency and Locking](#concurrency-and-locking)
 - [Denormalization](#denormalization)
+- [Query Performance Optimization](#query-performance-optimization)
 - [Future Improvements](#future-improvements)
 
 
@@ -208,7 +209,141 @@ python -m pytest tests
 
 ## ERD Diagram
 
-The PlantUML source is [e-commerce-er-diagram.puml](<models/e-commerce-er-diagram.puml>). Render it with any PlantUML tool to view the diagram.
+The PlantUML source is [e-commerce-er-diagram.puml](<models/e-commerce-er-diagram.puml>). The preview below is the same schema written in Mermaid so GitHub can render it directly. Keep the two in sync when the schema changes.
+
+```mermaid
+erDiagram
+    vendor {
+        BIGINT vendor_id PK
+        TEXT vendor_name
+    }
+    product {
+        BIGINT product_id PK
+        VARCHAR product_name
+        VARCHAR product_short_description
+        TEXT product_long_description
+        VARCHAR product_size
+        VARCHAR product_color
+        VARCHAR product_image_url
+        NUMERIC product_weight
+        INT product_quantity_on_hand
+        NUMERIC product_shipping_cost
+        NUMERIC product_price
+        VARCHAR product_status
+        BIGINT vendor_id FK
+    }
+    category {
+        BIGINT category_id PK
+        VARCHAR category_name
+        TEXT category_description
+        BIGINT category_parent_id FK
+    }
+    category_subcategory {
+        BIGINT category_subcategory_id PK
+        BIGINT category_id FK
+        BIGINT subcategory_id FK
+    }
+    product_category {
+        BIGINT product_category_id PK
+        BIGINT product_id FK
+        BIGINT category_id FK
+        BOOLEAN product_category_default
+    }
+    product_discount {
+        BIGINT product_discount_id PK
+        BIGINT product_id FK
+        BIGINT discount_id FK
+    }
+    customer {
+        BIGINT customer_id PK
+        VARCHAR customer_name
+        VARCHAR customer_email UK
+        VARCHAR customer_password
+        TEXT customer_address
+        VARCHAR customer_phone
+    }
+    discount {
+        BIGINT discount_id PK
+        VARCHAR discount_code UK
+        TEXT discount_description
+        NUMERIC discount_amount
+        NUMERIC discount_percentage
+        DATE discount_start_date
+        DATE discount_end_date
+    }
+    orders {
+        BIGINT order_id PK
+        BIGINT order_customer_id FK
+        NUMERIC order_total_shipping_cost
+        NUMERIC order_taxes
+        NUMERIC order_total_cost
+        TIMESTAMP order_date
+    }
+    order_item {
+        BIGINT order_item_id PK
+        BIGINT order_id FK
+        BIGINT product_id FK
+        BIGINT order_item_discount FK
+        INT product_quantity
+        NUMERIC product_price
+        TIMESTAMP order_date
+    }
+    order_discount {
+        BIGINT order_discount_id PK
+        BIGINT order_id FK
+        BIGINT discount_id FK
+    }
+    customer_discount {
+        BIGINT customer_id PK, FK
+        BIGINT discount_id PK, FK
+    }
+    comment {
+        BIGINT comment_id PK
+        BIGINT comment_product_id FK
+        BIGINT comment_customer_id FK
+        TEXT comment_text
+        TIMESTAMP comment_date
+    }
+    sale_history {
+        INT order_id PK
+        DATE order_date
+        INT customer_id
+        VARCHAR customer_name
+        VARCHAR customer_address
+        INT product_id
+        VARCHAR product_name
+        INT product_quantity
+        NUMERIC product_price
+    }
+    product_popularity {
+        BIGINT product_id PK
+        BIGINT category_id PK
+        VARCHAR product_name
+        BIGINT vendor_id
+        BIGINT purchase_count
+    }
+
+    vendor |o--o{ product : supplies
+    category |o--o{ category : "parent of"
+    category ||--o{ category_subcategory : "category"
+    category ||--o{ category_subcategory : "subcategory"
+    product ||--o{ comment : receives
+    customer ||--o{ comment : writes
+    customer |o--o{ orders : places
+    orders ||--|{ order_item : contains
+    product ||--o{ order_item : ordered
+    discount |o--o{ order_item : "item discount"
+    product ||--|{ product_category : classified
+    category ||--o{ product_category : includes
+    product ||--o{ product_discount : has
+    discount ||--o{ product_discount : assigned
+    customer ||--o{ customer_discount : receives
+    discount ||--o{ customer_discount : assigned
+    orders ||--o{ order_discount : uses
+    discount ||--o{ order_discount : applied
+```
+
+`sale_history` (a trigger-filled reporting table with no foreign keys) and `product_popularity` (a materialized view) have no relationship lines, as in the PlantUML source.
 
 ## Reports
 
@@ -391,6 +526,26 @@ Disadvantages:
 
 *   Some data is stored more than once.
 *   Copies must be updated or refreshed whenever the source data changes.
+
+## Query Performance Optimization
+
+The full walkthrough, with `EXPLAIN ANALYZE` plans and bottleneck analysis for each query, is in [query-performance-optimization-practice.md](<models/sql/query-performance-optimization-practice.md>). The matrix below summarizes the results. Timings are PostgreSQL `Execution Time` values from a Docker instance and will vary by dataset and environment.
+
+| Query | SQL before optimization | Execution time before optimization | Optimization query | Rewrite query | SQL after optimization | Execution time after optimization |
+|---|---|---|---|---|---|---|
+| Total number of products in each category | `EXPLAIN ANALYZE SELECT category_id, COUNT(*) AS total_products FROM products GROUP BY category_id;` | 549.318 ms | `CREATE INDEX category_id_idx ON product(category_id);` | None (same query) | `EXPLAIN ANALYZE SELECT category_id, COUNT(*) AS total_products FROM products GROUP BY category_id;` | 201.859 ms |
+| Top 10 customers by total spending | `EXPLAIN ANALYZE SELECT o.customer_id, SUM(total_amount) AS total_spending FROM orders o GROUP BY o.customer_id ORDER BY SUM(total_amount) DESC LIMIT 10;` | 10216.274 ms | `CREATE INDEX customer_id_total_amount_idx ON orders(customer_id) INCLUDE (total_amount);` | None (same query) | `EXPLAIN ANALYZE SELECT o.customer_id, SUM(total_amount) AS total_spending FROM orders o GROUP BY o.customer_id ORDER BY SUM(total_amount) DESC LIMIT 10;` | 5237.413 ms |
+| Top 10 customers by total spending (materialized view) | `EXPLAIN ANALYZE SELECT o.customer_id, SUM(total_amount) AS total_spending FROM orders o GROUP BY o.customer_id ORDER BY SUM(total_amount) DESC LIMIT 10;` | 5237.413 ms (index step above) | `CREATE MATERIALIZED VIEW top_customers_mv AS SELECT customer_id, count(*), SUM(total_amount) AS total_spending FROM orders GROUP BY customer_id order by count(*) desc;` + `CREATE INDEX idx_top_customers_spending ON top_customers_mv(total_spending DESC);` | `SELECT customer_id, total_spending FROM top_customers_mv ORDER BY total_spending DESC LIMIT 10;` | `EXPLAIN ANALYZE SELECT customer_id, total_spending FROM top_customers_mv ORDER BY total_spending DESC LIMIT 10;` | 0.104 ms |
+| 1000 most recent orders with customer information | `SELECT o.order_id, o.total_amount, o.order_date, c.first_name, c.last_name, c.email FROM orders o JOIN customer c USING (customer_id) ORDER BY o.order_date DESC LIMIT 1000;` | 5315.124 ms | `CREATE INDEX orders_order_date_desc_idx ON orders (order_date DESC) INCLUDE (customer_id, order_id, total_amount);` + `CREATE INDEX customer_id_covering_idx ON customer (customer_id) INCLUDE (first_name, last_name, email);` | Concatenates first and last name into one column | `EXPLAIN ANALYZE SELECT o.order_id, o.total_amount, o.order_date, c.first_name \|\| ' ' \|\| c.last_name, c.email FROM orders o JOIN customer c USING (customer_id) ORDER BY o.order_date DESC LIMIT 1000;` | 2.189 ms |
+| Products with stock quantity below 10 | `EXPLAIN ANALYZE SELECT product_id, stock_quantity FROM product p WHERE p.stock_quantity < 10;` | 367.788 ms | `CREATE INDEX product_stock_quantity_idx ON product (stock_quantity) INCLUDE (product_id);` | None (same query) | `EXPLAIN ANALYZE SELECT product_id, stock_quantity FROM product p WHERE p.stock_quantity < 10;` | 13.250 ms |
+| Revenue generated from each product category | `EXPLAIN ANALYZE WITH product_sales AS ( SELECT product_id, SUM(unit_price * quantity) AS revenue FROM order_details GROUP BY product_id ) SELECT c.category_id, SUM(ps.revenue) AS total_revenue FROM category c LEFT JOIN product p USING (category_id) LEFT JOIN product_sales ps USING (product_id) GROUP BY c.category_id;` | 23426.239 ms | `CREATE INDEX order_details_product_id_idx ON order_details (product_id) INCLUDE (unit_price, quantity);` + `CREATE INDEX product_prod_cat_idx ON product (product_id) INCLUDE (category_id);` | None (same query) | `EXPLAIN ANALYZE WITH product_sales AS ( SELECT product_id, SUM(unit_price * quantity) AS revenue FROM order_details GROUP BY product_id ) SELECT c.category_id, SUM(ps.revenue) AS total_revenue FROM category c LEFT JOIN product p USING (category_id) LEFT JOIN product_sales ps USING (product_id) GROUP BY c.category_id;` | 15514.354 ms |
+
+> The "SQL" columns show each query on one line so it fits in a table cell. The formatted, multi-line versions are in the practice file.
+>
+> The "1000 most recent orders" rewrite changes the output shape: the name columns are combined into one column.
+
+
+The query names and tables in this matrix (`products`, `order_details`, `stock_quantity`) come from the practice scripts and do not match the current schema; see [Future Improvements](#future-improvements).
 
 ## Future Improvements
 
